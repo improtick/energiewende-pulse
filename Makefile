@@ -1,3 +1,5 @@
+KAFKA_COMPOSE = docker compose -f infra/local/kafka.compose.yml
+
 lint:   ## check style without changing files
 	uv run ruff check .
 	uv run ruff format --check .
@@ -8,4 +10,13 @@ test:   ## unit tests (Spark tests run in CI only)
 	uv run pytest -q -m "not spark"
 check: lint test  ## run before every push
 
-.PHONY: lint format test check
+kafka-up:    ## Kafka, Schema Registry, topics and Kafka UI (http://localhost:8085)
+	$(KAFKA_COMPOSE) up -d --wait
+kafka-down:  ## stop, keep the data
+	$(KAFKA_COMPOSE) down
+kafka-reset: ## stop and delete all local Kafka data
+	$(KAFKA_COMPOSE) down -v
+kafka-logs:
+	$(KAFKA_COMPOSE) logs -f
+
+.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs
