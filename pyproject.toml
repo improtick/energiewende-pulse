@@ -8,6 +8,7 @@ dependencies = []
 [project.scripts]
 # Entry points of the Databricks python_wheel_task jobs (resources/jobs.yml).
 ev_bronze = "spark_jobs.ev_bronze:main"
+ev_silver = "spark_jobs.ev_silver:main"
 
 [dependency-groups]
 dev = [

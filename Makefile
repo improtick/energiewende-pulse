@@ -24,7 +24,7 @@ kafka-logs:
 deploy:      ## build the wheel and deploy the Databricks jobs (dev)
 	databricks bundle validate -t dev
 	databricks bundle deploy -t dev
-run-bronze:  ## Kafka -> Bronze, then stop
-	databricks bundle run -t dev ev_bronze
+run-ev:      ## Kafka -> Bronze -> Silver, then stop
+	databricks bundle run -t dev ev_ingest
 
-.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-bronze
+.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-ev
