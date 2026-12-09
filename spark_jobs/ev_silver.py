@@ -80,15 +80,16 @@ def bronze_to_silver(bronze: DataFrame, salt: str) -> DataFrame:
         F.from_json("raw_value", EVENT_SCHEMA).alias("e"),
         "kafka_partition",
         "kafka_offset",
+        "kafka_timestamp",
         F.col("ingested_at").alias("bronze_ingested_at"),
-    ).select("e.*", "kafka_partition", "kafka_offset", "bronze_ingested_at")
+    ).select("e.*", "kafka_partition", "kafka_offset", "kafka_timestamp", "bronze_ingested_at")
     events = (
         parsed.where(F.col("event_id").isNotNull())
         .withColumn("event_ts", F.to_timestamp("event_timestamp"))
         .where(F.col("event_ts").isNotNull())
     )
     if events.isStreaming:  # the job: remember event IDs only as long as the watermark allows
-        events = events.withWatermark("event_ts", WATERMARK).dropDuplicatesWithinWatermark(["event_id"])
+        events = events.withWatermark("kafka_timestamp", WATERMARK).dropDuplicatesWithinWatermark(["event_id"])
     else:  # batch (tests, backfills): a plain dedupe over everything
         events = events.dropDuplicates(["event_id"])
     return events.select(
