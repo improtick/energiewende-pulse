@@ -2,7 +2,7 @@
 
 import json
 import random
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 
 import pytest
@@ -78,3 +78,17 @@ def test_json_schema_is_strict() -> None:
     schema = json.loads(json_schema_str())
     assert schema["additionalProperties"] is False
     assert {"station_id", "user_email", "vehicle_id", "kwh_delivered"} <= set(schema["required"])
+
+
+def test_replay_mode_spreads_events_over_the_given_day() -> None:
+    rng = random.Random(7)
+    times = [ev.event_time(rng, date(2026, 12, 8)) for _ in range(2000)]
+    assert all(t.date() == date(2026, 12, 8) and t.tzinfo == UTC for t in times)
+    evening = sum(16 <= t.hour <= 19 for t in times)
+    night = sum(0 <= t.hour <= 3 for t in times)
+    assert evening > 5 * night  # the evening peak is visible
+
+
+def test_live_mode_uses_now() -> None:
+    before = datetime.now(UTC)
+    assert ev.event_time(random.Random(1), None) >= before

@@ -13,7 +13,9 @@ from spark_jobs.ev_silver import SILVER_COLUMNS, SILVER_DDL, bronze_to_silver
 
 pytestmark = pytest.mark.spark
 SALT = "s" * 48
-BRONZE_SCHEMA = "raw_value STRING, kafka_partition INT, kafka_offset BIGINT, ingested_at TIMESTAMP"
+BRONZE_SCHEMA = (
+    "raw_value STRING, kafka_partition INT, kafka_offset BIGINT, kafka_timestamp TIMESTAMP, ingested_at TIMESTAMP"
+)
 EVENT = {
     "schema_version": 1,
     "event_id": "11111111-1111-4111-8111-111111111111",
@@ -42,8 +44,8 @@ def spark() -> Iterator[SparkSession]:
 
 def bronze(spark: SparkSession, *events: dict, raw: tuple[str, ...] = ()) -> DataFrame:
     ingested = datetime(2026, 12, 1, 15, tzinfo=UTC)
-    rows = [(json.dumps(e), 0, i, ingested) for i, e in enumerate(events)]
-    rows += [(r, 0, 1000 + i, ingested) for i, r in enumerate(raw)]
+    rows = [(json.dumps(e), 0, i, ingested, ingested) for i, e in enumerate(events)]
+    rows += [(r, 0, 1000 + i, ingested, ingested) for i, r in enumerate(raw)]
     return spark.createDataFrame(rows, BRONZE_SCHEMA)
 
 
@@ -106,3 +108,19 @@ def test_streaming_path_uses_watermark_and_drops_duplicates(spark: SparkSession,
     )
     query.awaitTermination()
     assert spark.table("silver_test").count() == 1
+
+
+def test_event_from_a_past_day_is_not_dropped_as_late(spark: SparkSession, tmp_path: Path) -> None:
+    today = EVENT | {"event_timestamp": "2026-12-09T20:00:00Z"}
+    replayed = EVENT | {"event_id": "33333333-3333-4333-8333-333333333333", "event_timestamp": "2026-12-01T08:00:00Z"}
+    bronze(spark, today, replayed).write.parquet(str(tmp_path / "bronze"))
+    stream = bronze_to_silver(spark.readStream.schema(BRONZE_SCHEMA).parquet(str(tmp_path / "bronze")), SALT)
+    query = (
+        stream.writeStream.format("memory")
+        .queryName("silver_late_test")
+        .option("checkpointLocation", str(tmp_path / "checkpoint"))
+        .trigger(availableNow=True)
+        .start()
+    )
+    query.awaitTermination()
+    assert spark.table("silver_late_test").count() == 2

@@ -13,7 +13,7 @@ import json
 import random
 import time
 import uuid
-from datetime import UTC, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any, Protocol
 
 from pydantic import ValidationError
@@ -28,6 +28,10 @@ log = get_logger("ev_producer")
 VIN_CHARS = "ABCDEFGHJKLMNPRSTUVWXYZ0123456789"  # VINs never use I, O or Q
 FIRST_NAMES = ["anna", "ben", "clara", "david", "emma", "felix", "hannah", "jonas", "lea", "max", "mia", "paul"]
 DOMAINS = ["example.de", "mail.example.com", "post.example.org"]
+
+# Relative charging activity per UTC hour (Germany is UTC+1 in winter): low at night, a morning bump at work,
+# the big peak when people get home in the evening.
+HOURLY_PROFILE = (1, 1, 1, 1, 1, 2, 4, 6, 7, 6, 5, 5, 5, 5, 6, 8, 10, 12, 12, 10, 7, 4, 2, 1)
 
 
 class Station:
@@ -61,6 +65,15 @@ def make_event(rng: random.Random, station: Station, now: datetime) -> dict[str,
         "kwh_delivered": round(rng.uniform(3, 80), 2),
         "event_timestamp": now.isoformat().replace("+00:00", "Z"),
     }
+
+
+def event_time(rng: random.Random, day: date | None) -> datetime:
+    """Now (live mode), or a realistic moment on a past UTC day (replay mode)."""
+    if day is None:
+        return datetime.now(UTC)
+    hour = rng.choices(range(24), weights=HOURLY_PROFILE)[0]
+    start = datetime(day.year, day.month, day.day, tzinfo=UTC)
+    return start + timedelta(hours=hour, seconds=rng.randrange(3600))
 
 
 def break_event(event: dict[str, Any], kind: int) -> dict[str, Any]:
@@ -140,13 +153,13 @@ class KafkaSender:
         self._producer.flush(30)
 
 
-def run(count: int, rate: float, stations: int, bad_ratio: float, seed: int | None) -> None:
+def run(count: int, rate: float, stations: int, bad_ratio: float, seed: int | None, day: date | None = None) -> None:
     rng = random.Random(seed)
     fleet = make_stations(stations)
     sender = KafkaSender()
     valid = invalid = 0
     for i in range(count):
-        event = make_event(rng, rng.choice(fleet), datetime.now(UTC))
+        event = make_event(rng, rng.choice(fleet), event_time(rng, day))
         if rng.random() < bad_ratio:
             event = break_event(event, rng.randrange(4))
         if route(sender, event):
@@ -168,8 +181,9 @@ def main() -> None:
     parser.add_argument("--stations", type=int, default=10_000, help="size of the simulated station fleet")
     parser.add_argument("--bad-ratio", type=float, default=0.02, help="share of deliberately broken events")
     parser.add_argument("--seed", type=int, default=None, help="fix the random generator for repeatable runs")
+    parser.add_argument("--day", type=date.fromisoformat, default=None, help="replay a past UTC day (YYYY-MM-DD)")
     args = parser.parse_args()
-    run(args.count, args.rate, args.stations, args.bad_ratio, args.seed)
+    run(args.count, args.rate, args.stations, args.bad_ratio, args.seed, args.day)
 
 
 if __name__ == "__main__":
