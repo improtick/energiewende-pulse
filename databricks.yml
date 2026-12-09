@@ -1,0 +1,35 @@
+# Declarative Automation Bundle: the Databricks jobs as code.
+#   databricks bundle validate -t dev
+#   databricks bundle deploy   -t dev     # builds the wheel with uv, uploads it, creates or updates the jobs
+#   databricks bundle run      -t dev ev_bronze
+bundle:
+  name: energiewende_pulse
+
+include:
+  - resources/*.yml
+
+artifacts:
+  pipeline_wheel:
+    type: whl
+    build: uv build --wheel
+    path: .
+    dynamic_version: true  # serverless caches wheels by version; a new version per deploy avoids stale code
+
+sync:
+  exclude:  # only the wheel and the job definitions matter on Databricks
+    - data/**
+    - infra/**
+    - terraform/**
+    - tests/**
+    - ingestion/**
+
+variables:
+  catalog:
+    description: Unity Catalog catalog of this environment (its secret scope has the same name)
+
+targets:
+  dev:
+    mode: development  # job names get a "[dev <you>]" prefix and schedules start paused
+    default: true
+    variables:
+      catalog: energiewende_dev

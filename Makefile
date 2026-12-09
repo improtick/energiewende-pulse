@@ -1,5 +1,7 @@
 KAFKA_COMPOSE = docker compose -f infra/local/kafka.compose.yml
 
+export DATABRICKS_CONFIG_PROFILE ?= energiewende
+
 lint:   ## check style without changing files
 	uv run ruff check .
 	uv run ruff format --check .
@@ -19,4 +21,10 @@ kafka-reset: ## stop and delete all local Kafka data
 kafka-logs:
 	$(KAFKA_COMPOSE) logs -f
 
-.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs
+deploy:      ## build the wheel and deploy the Databricks jobs (dev)
+	databricks bundle validate -t dev
+	databricks bundle deploy -t dev
+run-bronze:  ## Kafka -> Bronze, then stop
+	databricks bundle run -t dev ev_bronze
+
+.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-bronze

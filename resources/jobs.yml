@@ -1,0 +1,22 @@
+# Serverless jobs: no clusters to size, no VM quota used, billed only while they run.
+resources:
+  jobs:
+    ev_bronze:
+      name: energiewende_ev_bronze
+      max_concurrent_runs: 1  # two runs must never share one checkpoint
+      timeout_seconds: 1800
+      email_notifications:
+        on_failure: ["${workspace.current_user.userName}"]
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "6"  # Python 3.12, Databricks Connect 19
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: ev_bronze
+          environment_key: default
+          python_wheel_task:
+            package_name: energiewende_pulse
+            entry_point: ev_bronze
+            parameters: ["--catalog", "${var.catalog}", "--secret-scope", "${var.catalog}"]
