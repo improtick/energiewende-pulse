@@ -28,3 +28,26 @@ resources:
             package_name: energiewende_pulse
             entry_point: ev_silver
             parameters: ["--catalog", "${var.catalog}", "--secret-scope", "${var.catalog}"]
+
+    smard_silver:
+      name: energiewende_smard_silver
+      max_concurrent_runs: 1
+      timeout_seconds: 1800
+      email_notifications:
+        on_failure: ["${workspace.current_user.userName}"]
+      parameters:
+        - name: target_date
+          default: ""  # empty = yesterday (UTC)
+      environments:
+        - environment_key: default
+          spec:
+            environment_version: "6"
+            dependencies:
+              - ../dist/*.whl
+      tasks:
+        - task_key: smard_silver
+          environment_key: default
+          python_wheel_task:
+            package_name: energiewende_pulse
+            entry_point: smard_silver
+            parameters: ["--catalog", "${var.catalog}", "--date", "{{job.parameters.target_date}}"]
