@@ -17,7 +17,7 @@ logs/
 dbt_project/target/
 dbt_project/dbt_packages/
 dbt_project/logs/
-terraform/.terraform/
-terraform/*.tfstate*
-terraform/*.tfvars
+**/.terraform/
+*.tfstate*
+*.tfvars
 .DS_Store
