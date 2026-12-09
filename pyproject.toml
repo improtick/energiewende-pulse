@@ -10,6 +10,7 @@ dev = [
     "ruff>=0.17.6",
 ]
 ingest = [
+    "confluent-kafka[json,schemaregistry]>=2.16.2",
     "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
