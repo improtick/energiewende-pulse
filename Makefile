@@ -27,4 +27,9 @@ deploy:      ## build the wheel and deploy the Databricks jobs (dev)
 run-ev:      ## Kafka -> Bronze -> Silver, then stop
 	databricks bundle run -t dev ev_ingest
 
-.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-ev
+land-smard:  ## one day of SMARD into the ADLS landing zone: make land-smard DATE=2026-12-08
+	PIPELINE_ENV=dev uv run python -m ingestion.smard_fetcher --date $(DATE)
+run-smard:   ## Silver for one day: make run-smard DATE=2026-12-08
+	databricks bundle run -t dev smard_silver --params target_date=$(DATE)
+
+.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-ev land-smard run-smard
