@@ -10,8 +10,10 @@ dev = [
     "ruff>=0.17.6",
 ]
 ingest = [
+    "pyarrow>=26.0.1",
     "pydantic>=2.14.4",
     "pydantic-settings>=2.16.4",
+    "requests>=2.34.2",
 ]
 
 [tool.uv]
