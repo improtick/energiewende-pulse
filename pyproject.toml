@@ -1,0 +1,31 @@
+[project]
+name = "energiewende-pulse"
+version = "0.1.0"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+dev = [
+    "pytest>=9.2.0",
+    "ruff>=0.17.6",
+]
+ingest = [
+    "pydantic>=2.14.4",
+    "pydantic-settings>=2.16.4",
+]
+
+[tool.uv]
+default-groups = "all"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP", "SIM", "N"]
+ignore = ["N812"]  # allows `from pyspark.sql import functions as F` later
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
+markers = ["spark: needs Java and PySpark; skipped on your Mac, run in CI"]

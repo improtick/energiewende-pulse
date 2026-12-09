@@ -1,0 +1,23 @@
+# secrets
+.env
+*.pem
+# Python
+.venv/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+dist/
+build/
+*.egg-info/
+# local data and logs
+data/
+logs/
+# tools added in later segments
+.databricks/
+dbt_project/target/
+dbt_project/dbt_packages/
+dbt_project/logs/
+terraform/.terraform/
+terraform/*.tfstate*
+terraform/*.tfvars
+.DS_Store
