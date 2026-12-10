@@ -70,3 +70,11 @@ def test_write_landing_is_idempotent(tmp_path: Path) -> None:
 def test_empty_day_fails_loudly(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="no data"):
         sf.write_landing([], date(2026, 12, 1), str(tmp_path))
+
+
+def test_parse_day_reads_an_iso_date() -> None:
+    assert sf.parse_day("2026-12-07") == date(2026, 12, 7)
+
+
+def test_parse_day_empty_means_yesterday_utc() -> None:
+    assert sf.parse_day("") == datetime.now(UTC).date() - timedelta(days=1)

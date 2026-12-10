@@ -1,0 +1,14 @@
+# Mount the repo's dbt project into each Airflow container, so the dbt code lives in one place.
+services:
+  scheduler:
+    volumes:
+      - ../dbt_project:/usr/local/airflow/dbt_project
+  dag-processor:
+    volumes:
+      - ../dbt_project:/usr/local/airflow/dbt_project
+  triggerer:
+    volumes:
+      - ../dbt_project:/usr/local/airflow/dbt_project
+  api-server:
+    volumes:
+      - ../dbt_project:/usr/local/airflow/dbt_project

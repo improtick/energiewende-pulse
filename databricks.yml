@@ -22,6 +22,8 @@ sync:
     - terraform/**
     - tests/**
     - ingestion/**
+    - airflow/**
+    - dbt_project/**
 
 variables:
   catalog:
@@ -31,5 +33,7 @@ targets:
   dev:
     mode: development  # job names get a "[dev <you>]" prefix and schedules start paused
     default: true
+    presets:
+      name_prefix: "dev_${workspace.current_user.short_name}_"  # Databricks fills in your username
     variables:
       catalog: energiewende_dev
