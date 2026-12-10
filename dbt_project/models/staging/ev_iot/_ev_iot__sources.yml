@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: ev_iot
+    description: EV charging events from the Kafka producer, pseudonymised by the ev_silver Spark job.
+    database: "{{ target.catalog }}"
+    schema: silver
+    tables:
+      - name: ev_charging
+        description: One row per charging event. No raw e-mail or VIN, only salted SHA-256 pseudonyms.
+        config:
+          loaded_at_field: silver_processed_at
+          freshness:
+            warn_after: {count: 1, period: day}
+            error_after: {count: 3, period: day}

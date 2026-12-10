@@ -1,0 +1,27 @@
+version: 2
+
+models:
+  - name: dim_transmission_zones
+    description: The four German transmission system operator (TSO) zones. Shared dimension.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: zone_sk
+        description: Surrogate key, hash of transmission_zone.
+        data_type: string
+        constraints: [{type: not_null}]
+        data_tests: [unique, not_null]
+      - name: transmission_zone
+        data_type: string
+        constraints: [{type: not_null}]
+        data_tests:
+          - unique
+          - accepted_values:
+              arguments:
+                values: ["50Hertz", "Amprion", "TenneT", "TransnetBW"]
+      - name: operator_company
+        data_type: string
+      - name: hq_city
+        data_type: string
+      - name: main_states
+        data_type: string

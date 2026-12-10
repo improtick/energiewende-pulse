@@ -1,0 +1,41 @@
+name: 'energiewende'
+version: '1.0.0'
+profile: 'energiewende'
+
+model-paths: ["models"]
+analysis-paths: ["analyses"]
+test-paths: ["tests"]
+seed-paths: ["seeds"]
+macro-paths: ["macros"]
+snapshot-paths: ["snapshots"]
+
+clean-targets:
+  - "target"
+  - "dbt_packages"
+
+flags:
+  send_anonymous_usage_stats: false
+
+models:
+  energiewende:
+    staging:
+      +materialized: view
+    intermediate:
+      +materialized: view
+    marts:
+      +materialized: table
+
+seeds:
+  energiewende:
+    co2_emission_factors:
+      +column_types:
+        energy_source: string
+        is_renewable: boolean
+        g_co2eq_per_kwh: double
+        factor_basis: string
+    transmission_zones:
+      +column_types:
+        transmission_zone: string
+        operator_company: string
+        hq_city: string
+        main_states: string

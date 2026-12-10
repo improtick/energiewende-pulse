@@ -1,0 +1,10 @@
+version: 2
+
+models:
+  - name: rpt_charging_vs_grid_15min
+    description: Grid conditions and EV charging per zone and quarter-hour, for dashboards and analyses.
+    columns:
+      - name: grid_balance_sk
+        data_tests: [unique, not_null]
+      - name: ev_session_count
+        data_tests: [not_null]

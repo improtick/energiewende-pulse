@@ -32,4 +32,12 @@ land-smard:  ## one day of SMARD into the ADLS landing zone: make land-smard DAT
 run-smard:   ## Silver for one day: make run-smard DATE=2026-12-08
 	databricks bundle run -t dev smard_silver --params target_date=$(DATE)
 
-.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-ev land-smard run-smard
+# ---- dbt ----
+DBT = cd dbt_project && set -a && . ../.env && set +a && uv run dbt
+dbt-debug: ; $(DBT) debug                                   ## test the connection
+dbt-build: ; $(DBT) build $(if $(S),--select $(S))          ## make dbt-build S=staging
+dbt-freshness: ; $(DBT) source freshness
+dbt-show: ; $(DBT) show --select $(Q) --limit 20            ## make dbt-show Q=q1_green_charging
+dbt-docs: ; $(DBT) docs generate && cd dbt_project && uv run dbt docs serve --port 8081
+
+.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-ev land-smard run-smard dbt-debug dbt-build dbt-freshness dbt-show dbt-docs

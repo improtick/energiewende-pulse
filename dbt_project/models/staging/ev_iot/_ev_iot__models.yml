@@ -1,0 +1,13 @@
+version: 2
+
+models:
+  - name: stg_ev_iot__charging_events
+    description: EV charging events, renamed for Gold. Pseudonymised, no e-mail or VIN.
+    columns:
+      - name: event_id
+        data_tests: [unique, not_null]
+      - name: transmission_zone
+        data_tests:
+          - accepted_values:
+              arguments:
+                values: ["50Hertz", "Amprion", "TenneT", "TransnetBW"]
