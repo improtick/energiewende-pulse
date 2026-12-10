@@ -30,7 +30,7 @@ run-ev:      ## Kafka -> Bronze -> Silver, then stop
 land-smard:  ## one day of SMARD into the ADLS landing zone: make land-smard DATE=2026-12-08
 	PIPELINE_ENV=dev uv run python -m ingestion.smard_fetcher --date $(DATE)
 run-smard:   ## Silver for one day: make run-smard DATE=2026-12-08
-	databricks bundle run -t dev smard_silver --params target_date=$(DATE)
+	databricks bundle run -t dev smard_daily --params target_date=$(DATE)
 
 # ---- dbt ----
 DBT = cd dbt_project && set -a && . ../.env && set +a && uv run dbt
@@ -40,4 +40,10 @@ dbt-freshness: ; $(DBT) source freshness
 dbt-show: ; $(DBT) show --select $(Q) --limit 20            ## make dbt-show Q=q1_green_charging
 dbt-docs: ; $(DBT) docs generate && cd dbt_project && uv run dbt docs serve --port 8081
 
-.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-ev land-smard run-smard dbt-debug dbt-build dbt-freshness dbt-show dbt-docs
+# ---- Airflow / Astro (Segment 11) ----
+airflow-up: ; cd airflow && astro dev start                ## UI at http://localhost:8080
+airflow-down: ; cd airflow && astro dev stop
+airflow-restart: ; cd airflow && astro dev restart         ## after changing requirements.txt or Dockerfile
+airflow-errors: ; cd airflow && astro dev run dags list-import-errors
+
+.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-ev land-smard run-smard dbt-debug dbt-build dbt-freshness dbt-show dbt-docs airflow-up airflow-down airflow-restart airflow-errors

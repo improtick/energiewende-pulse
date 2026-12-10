@@ -29,8 +29,8 @@ resources:
             entry_point: ev_silver
             parameters: ["--catalog", "${var.catalog}", "--secret-scope", "${var.catalog}"]
 
-    smard_silver:
-      name: energiewende_smard_silver
+    smard_daily:
+      name: energiewende_smard_daily
       max_concurrent_runs: 1
       timeout_seconds: 1800
       email_notifications:
@@ -44,8 +44,25 @@ resources:
             environment_version: "6"
             dependencies:
               - ../dist/*.whl
+              - requests>=2.32
+              - pydantic>=2.10
+              - pydantic-settings>=2.6
       tasks:
+        - task_key: smard_land  # download from smard.de straight into the landing volume
+          environment_key: default
+          max_retries: 2  # smard.de sometimes times out; the write replaces the file, so a retry is safe
+          min_retry_interval_millis: 60000
+          python_wheel_task:
+            package_name: energiewende_pulse
+            entry_point: smard_land
+            parameters:
+              - "--date"
+              - "{{job.parameters.target_date}}"
+              - "--landing-root"
+              - "/Volumes/${var.catalog}/bronze/landing"
         - task_key: smard_silver
+          depends_on:
+            - task_key: smard_land
           environment_key: default
           python_wheel_task:
             package_name: energiewende_pulse

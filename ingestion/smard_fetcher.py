@@ -137,10 +137,21 @@ def fetch_and_write(day: date, landing_root: str | None = None) -> str:
     return path
 
 
+def parse_day(value: str) -> date:
+    """'' (the Databricks job default) means yesterday in UTC, so a scheduled run fetches the last full day."""
+    return date.fromisoformat(value) if value else datetime.now(UTC).date() - timedelta(days=1)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Download one UTC day of SMARD data into the landing zone")
-    parser.add_argument("--date", type=date.fromisoformat, required=True, help="YYYY-MM-DD, a past day")
-    fetch_and_write(parser.parse_args().date)
+    parser.add_argument("--date", type=parse_day, default="", help="YYYY-MM-DD, a past day; empty = yesterday (UTC)")
+    parser.add_argument(
+        "--landing-root",
+        default=None,
+        help="override the landing root, e.g. /Volumes/energiewende_dev/bronze/landing on Databricks",
+    )
+    args = parser.parse_args()
+    fetch_and_write(args.date, args.landing_root)
 
 
 if __name__ == "__main__":

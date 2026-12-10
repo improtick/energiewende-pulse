@@ -1,6 +1,7 @@
 """Write one file to the landing zone. Every write replaces the file, so a rerun never creates a duplicate.
 
 - local path (./data/landing/...): written atomically on your Mac
+- /Volumes/<catalog>/<schema>/<volume>/...: a Unity Catalog volume, when the job runs on Databricks
 - abfss://<container>@<account>.dfs.core.windows.net/<path>: uploaded to Azure Data Lake Storage Gen2.
   Authentication uses DefaultAzureCredential: your `az login` on the Mac, or a service principal from
   AZURE_CLIENT_ID / AZURE_TENANT_ID / AZURE_CLIENT_SECRET (Airflow, CI). No storage keys anywhere.
@@ -36,6 +37,9 @@ def write_bytes(path: str, data: bytes) -> str:
         return path
     target = Path(path)
     target.parent.mkdir(parents=True, exist_ok=True)
+    if path.startswith("/Volumes/"):  # Unity Catalog volume on Databricks: one plain write, no rename needed
+        target.write_bytes(data)
+        return path
     tmp = target.with_name(target.name + ".tmp")
     tmp.write_bytes(data)
     tmp.replace(target)  # atomic: a reader never sees half a file
