@@ -28,6 +28,10 @@ sync:
 variables:
   catalog:
     description: Unity Catalog catalog of this environment (its secret scope has the same name)
+  warehouse_id:
+    description: SQL warehouse the dashboard runs on
+    lookup:
+      warehouse: "Serverless Starter Warehouse"
 
 targets:
   dev:
