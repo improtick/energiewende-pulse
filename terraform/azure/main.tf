@@ -36,7 +36,7 @@ resource "azurerm_storage_account" "lake" {
 
 # landing: raw files from Airflow (SMARD Parquet) · lake: Delta tables for bronze, silver and gold
 resource "azurerm_storage_container" "this" {
-  for_each              = toset(["landing", "lake"])
+  for_each              = toset(["landing", "lake", "tfstate"])
   name                  = each.key
   storage_account_id    = azurerm_storage_account.lake.id
   container_access_type = "private"
