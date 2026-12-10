@@ -1,15 +1,11 @@
-Welcome to your new dbt project!
+# dbt: Gold layer
 
-### Using the starter project
+Staging views on the Silver tables -> intermediate reshaping -> Kimball marts
+(`dim_transmission_zones`, `fct_grid_balance_15min`, `fct_ev_charging_sessions`) and a reporting view.
 
-Try running the following commands:
-- dbt run
-- dbt test
+    make dbt-build                     # seeds, models, tests
+    make dbt-build S=staging           # one layer
+    make dbt-lint                      # sqlfluff
+    make dbt-show Q=q1_green_charging  # business questions in analyses/
 
-
-### Resources:
-- Learn more about dbt [in the docs](https://docs.getdbt.com/docs/introduction)
-- Check out [Discourse](https://discourse.getdbt.com/) for commonly asked questions and answers
-- Join the [chat](https://community.getdbt.com/) on Slack for live discussions and support
-- Find [dbt events](https://events.getdbt.com) near you
-- Check out [the blog](https://blog.getdbt.com/) for the latest news on dbt's development and best practices
+Targets: `dev` (gold) · `ci` (gold_ci, used by pull requests) · `prod`.
