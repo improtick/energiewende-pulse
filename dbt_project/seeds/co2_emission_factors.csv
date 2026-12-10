@@ -1,0 +1,13 @@
+energy_source,is_renewable,g_co2eq_per_kwh,factor_basis
+biomass,true,230,IPCC AR5 lifecycle median: biomass dedicated
+hydro,true,24,IPCC AR5 lifecycle median: hydropower
+wind_offshore,true,12,IPCC AR5 lifecycle median: wind offshore
+wind_onshore,true,11,IPCC AR5 lifecycle median: wind onshore
+solar,true,48,IPCC AR5 lifecycle median: solar PV utility
+other_renewable,true,38,IPCC AR5 lifecycle median: geothermal (proxy)
+nuclear,false,12,IPCC AR5 lifecycle median: nuclear
+lignite,false,820,IPCC AR5 lifecycle median: coal (lignite is higher; conservative)
+hard_coal,false,820,IPCC AR5 lifecycle median: coal
+natural_gas,false,490,IPCC AR5 lifecycle median: gas combined cycle
+other_conventional,false,490,assumption: treated like gas
+pumped_storage,false,,excluded: storage re-releases energy that was already counted

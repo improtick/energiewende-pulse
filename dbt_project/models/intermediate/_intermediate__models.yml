@@ -1,0 +1,14 @@
+version: 2
+
+models:
+  - name: int_generation_unpivoted
+    description: SMARD generation in long format (one row per energy source), joined to its CO2 factor.
+    data_tests:
+      - dbt_utils.unique_combination_of_columns:
+          arguments:
+            combination_of_columns: [transmission_zone, interval_start_utc, energy_source]
+    columns:
+      - name: energy_source
+        data_tests: [not_null]
+      - name: is_renewable
+        data_tests: [not_null]

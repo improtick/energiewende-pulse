@@ -1,0 +1,57 @@
+version: 2
+
+models:
+  - name: fct_grid_balance_15min
+    description: Generation mix, CO2 intensity, load and price per TSO zone and quarter-hour.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: grid_balance_sk
+        description: Surrogate key, hash of zone and quarter-hour.
+        data_type: string
+        constraints: [{type: not_null}]
+        data_tests: [unique, not_null]
+      - name: zone_sk
+        data_type: string
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_transmission_zones')
+                field: zone_sk
+      - name: transmission_zone
+        data_type: string
+        constraints: [{type: not_null}]
+      - name: interval_start_utc
+        data_type: timestamp
+        constraints: [{type: not_null}]
+      - name: interval_date
+        data_type: date
+        constraints: [{type: not_null}]
+      - name: total_generation_mwh
+        data_type: double
+      - name: renewable_mwh
+        data_type: double
+      - name: renewable_share_pct
+        description: Renewable share of generation, 0 to 100.
+        data_type: double
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 100
+      - name: co2_intensity_g_per_kwh
+        description: Lifecycle gCO2eq per kWh generated (IPCC AR5 medians, pumped storage excluded).
+        data_type: double
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                max_value: 1200
+      - name: grid_load_mwh
+        data_type: double
+      - name: day_ahead_price_eur_mwh
+        data_type: double
+      - name: is_negative_price_window
+        data_type: boolean
+        constraints: [{type: not_null}]

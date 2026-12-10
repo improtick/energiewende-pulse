@@ -1,0 +1,15 @@
+version: 2
+
+sources:
+  - name: smard
+    description: German grid data from SMARD, cleaned by the smard_silver Spark job.
+    database: "{{ target.catalog }}"
+    schema: silver
+    tables:
+      - name: smard_generation
+        description: One row per TSO zone and quarter-hour (UTC).
+        config:
+          loaded_at_field: processed_at
+          freshness:
+            warn_after: {count: 2, period: day}
+            error_after: {count: 4, period: day}

@@ -1,0 +1,55 @@
+version: 2
+
+models:
+  - name: fct_ev_charging_sessions
+    description: One row per EV charging session, pseudonymised. Grain is event_id.
+    config:
+      contract: {enforced: true}
+    columns:
+      - name: event_id
+        data_type: string
+        constraints: [{type: not_null}]
+        data_tests: [unique, not_null]
+      - name: zone_sk
+        data_type: string
+        constraints: [{type: not_null}]
+        data_tests:
+          - relationships:
+              arguments:
+                to: ref('dim_transmission_zones')
+                field: zone_sk
+      - name: transmission_zone
+        data_type: string
+        constraints: [{type: not_null}]
+      - name: station_id
+        data_type: string
+        constraints: [{type: not_null}]
+      - name: plz
+        data_type: string
+      - name: user_pseudo_id
+        description: Salted SHA-256 of the e-mail. Links one driver's sessions without revealing who it is.
+        data_type: string
+        constraints: [{type: not_null}]
+      - name: vehicle_pseudo_id
+        data_type: string
+        constraints: [{type: not_null}]
+      - name: kwh_delivered
+        data_type: double
+        constraints: [{type: not_null}]
+        data_tests:
+          - dbt_utils.accepted_range:
+              arguments:
+                min_value: 0
+                inclusive: false
+      - name: mwh_delivered
+        data_type: double
+      - name: event_timestamp_utc
+        data_type: timestamp
+        constraints: [{type: not_null}]
+      - name: interval_start_utc
+        data_type: timestamp
+        constraints: [{type: not_null}]
+      - name: event_date
+        data_type: date
+      - name: silver_processed_at
+        data_type: timestamp
