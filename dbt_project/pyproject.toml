@@ -6,3 +6,9 @@ dependencies = ["dbt-databricks>=1.13.1"]
 
 [tool.uv]
 package = false
+
+[dependency-groups]
+dev = [
+    "sqlfluff>=4.6",
+    "sqlfluff-templater-dbt>=4.6",
+]

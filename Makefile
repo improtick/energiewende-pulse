@@ -46,4 +46,9 @@ airflow-down: ; cd airflow && astro dev stop
 airflow-restart: ; cd airflow && astro dev restart         ## after changing requirements.txt or Dockerfile
 airflow-errors: ; cd airflow && astro dev run dags list-import-errors
 
-.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-ev land-smard run-smard dbt-debug dbt-build dbt-freshness dbt-show dbt-docs airflow-up airflow-down airflow-restart airflow-errors
+# ---- SQL lint (Segment 12) ----
+SQLFLUFF = cd dbt_project && set -a && . ../.env && set +a && uv run sqlfluff
+dbt-lint: ; $(SQLFLUFF) lint models tests analyses
+dbt-fix: ; $(SQLFLUFF) fix models tests analyses
+
+.PHONY: lint format test check kafka-up kafka-down kafka-reset kafka-logs deploy run-ev land-smard run-smard dbt-debug dbt-build dbt-freshness dbt-show dbt-docs airflow-up airflow-down airflow-restart airflow-errors dbt-lint dbt-fix

@@ -1,0 +1,46 @@
+# Runs after every merge to main: deploy the Databricks jobs, then rebuild Gold with the merged dbt code.
+name: CD
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:  # "Run workflow" button in the Actions tab
+
+concurrency:
+  group: deploy-dev
+  cancel-in-progress: false  # never stop a deploy halfway
+
+permissions:
+  contents: read
+
+jobs:
+  deploy:
+    name: bundle deploy (dev)
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2  # the bundle builds the wheel with `uv build`
+      - uses: databricks/setup-cli@v1.30.0
+      - run: databricks bundle deploy -t dev
+
+  dbt:
+    name: dbt build (gold)
+    needs: deploy
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_HTTP_PATH: ${{ vars.DATABRICKS_HTTP_PATH }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      DBT_TARGET: dev
+    defaults:
+      run:
+        working-directory: dbt_project
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen
+      - run: uv run dbt deps
+      - run: uv run dbt build
