@@ -42,6 +42,7 @@ jobs:
     name: terraform fmt + validate (${{ matrix.stack }})
     runs-on: ubuntu-latest
     strategy:
+      fail-fast: false  # always check both stacks, even if one fails
       matrix:
         stack: [azure, databricks]
     defaults:
