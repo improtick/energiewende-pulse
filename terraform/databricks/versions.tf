@@ -9,9 +9,12 @@ terraform {
 # Reads the workspace URL from the Azure stack and signs in with your CLI profile
 # (`databricks auth login --profile energiewende`, Segment 7b).
 data "terraform_remote_state" "azure" {
-  backend = "local"
+  backend = "azurerm"
   config = {
-    path = "../azure/terraform.tfstate"
+    storage_account_name = "stewpulsedev9iphzr"
+    container_name       = "tfstate"
+    key                  = "azure.tfstate"
+    use_azuread_auth     = true
   }
 }
 
