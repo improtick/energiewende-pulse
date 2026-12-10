@@ -1,0 +1,618 @@
+{
+  "datasets": [
+    {
+      "displayName": "kpis",
+      "name": "d66b0ddb",
+      "queryLines": [
+        "select\n",
+        "  sum(ev_session_count) as sessions,\n",
+        "  round(sum(ev_load_mwh), 1) as ev_energy_mwh,\n",
+        "  round(\n",
+        "    sum(renewable_share_pct * ev_load_mwh) / nullif(sum(ev_load_mwh), 0),\n",
+        "    1\n",
+        "  ) as ev_renewable_share_pct,\n",
+        "  round(sum(co2_intensity_g_per_kwh * ev_load_mwh) / 1000, 2) as ev_co2_tonnes,\n",
+        "  count_if(is_negative_price_window) as negative_price_quarter_hours\n",
+        "from\n",
+        "  energiewende_dev.gold.rpt_charging_vs_grid_15min"
+      ]
+    },
+    {
+      "displayName": "daily_mix",
+      "name": "aa38112e",
+      "queryLines": [
+        "select\n",
+        "  interval_date,\n",
+        "  transmission_zone,\n",
+        "  round(avg(renewable_share_pct), 1) as renewable_share_pct,\n",
+        "  round(avg(co2_intensity_g_per_kwh), 0) as co2_g_per_kwh\n",
+        "from\n",
+        "  energiewende_dev.gold.fct_grid_balance_15min\n",
+        "group by\n",
+        "  interval_date,\n",
+        "  transmission_zone"
+      ]
+    },
+    {
+      "displayName": "hourly_profile",
+      "name": "514d8fba",
+      "queryLines": [
+        "select\n",
+        "  hour(interval_start_utc) as hour_utc,\n",
+        "  round(avg(renewable_share_pct), 1) as renewable_share_pct,\n",
+        "  round(sum(ev_load_mwh), 2) as ev_load_mwh\n",
+        "from\n",
+        "  energiewende_dev.gold.rpt_charging_vs_grid_15min\n",
+        "group by\n",
+        "  hour(interval_start_utc)"
+      ]
+    },
+    {
+      "displayName": "price_vs_charging",
+      "name": "dd8a89ae",
+      "queryLines": [
+        "select\n",
+        "  interval_start_utc,\n",
+        "  max(day_ahead_price_eur_mwh) as day_ahead_price_eur_mwh,\n",
+        "  round(sum(ev_load_mwh), 3) as ev_load_mwh\n",
+        "from\n",
+        "  energiewende_dev.gold.rpt_charging_vs_grid_15min\n",
+        "group by\n",
+        "  interval_start_utc"
+      ]
+    },
+    {
+      "displayName": "zone_scorecard",
+      "name": "dd0b142d",
+      "queryLines": [
+        "select\n",
+        "  z.transmission_zone,\n",
+        "  z.operator_company,\n",
+        "  sum(r.ev_session_count) as sessions,\n",
+        "  round(sum(r.ev_load_mwh), 2) as ev_energy_mwh,\n",
+        "  round(avg(r.renewable_share_pct), 1) as avg_renewable_share_pct,\n",
+        "  round(\n",
+        "    sum(r.renewable_share_pct * r.ev_load_mwh) / nullif(sum(r.ev_load_mwh), 0),\n",
+        "    1\n",
+        "  ) as ev_renewable_share_pct,\n",
+        "  round(sum(r.co2_intensity_g_per_kwh * r.ev_load_mwh) / 1000, 2) as ev_co2_tonnes\n",
+        "from\n",
+        "  energiewende_dev.gold.rpt_charging_vs_grid_15min as r\n",
+        "    inner join energiewende_dev.gold.dim_transmission_zones as z\n",
+        "      on r.zone_sk = z.zone_sk\n",
+        "group by\n",
+        "  z.transmission_zone,\n",
+        "  z.operator_company"
+      ]
+    }
+  ],
+  "pages": [
+    {
+      "displayName": "Energiewende Pulse",
+      "layout": [
+        {
+          "position": {
+            "height": 3,
+            "width": 3,
+            "x": 0,
+            "y": 0
+          },
+          "widget": {
+            "name": "ev_sessions",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d66b0ddb",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`sessions`)",
+                      "name": "sum(sessions)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(sessions)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "EV sessions"
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 3,
+            "width": 3,
+            "x": 3,
+            "y": 0
+          },
+          "widget": {
+            "name": "ev_energy",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d66b0ddb",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`ev_energy_mwh`)",
+                      "name": "sum(ev_energy_mwh)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(ev_energy_mwh)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "EV energy (MWh)"
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 3,
+            "width": 3,
+            "x": 6,
+            "y": 0
+          },
+          "widget": {
+            "name": "ev_renewable_share",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d66b0ddb",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "MAX(`ev_renewable_share_pct`)",
+                      "name": "max(ev_renewable_share_pct)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "max(ev_renewable_share_pct)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Renewable share while charging (%)"
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 3,
+            "width": 3,
+            "x": 9,
+            "y": 0
+          },
+          "widget": {
+            "name": "ev_co2",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "d66b0ddb",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "SUM(`ev_co2_tonnes`)",
+                      "name": "sum(ev_co2_tonnes)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "value": {
+                  "fieldName": "sum(ev_co2_tonnes)"
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "CO₂ of charging (t)"
+              },
+              "version": 2,
+              "widgetType": "counter"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 6,
+            "width": 12,
+            "x": 0,
+            "y": 3
+          },
+          "widget": {
+            "name": "renewable_by_zone",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "aa38112e",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`transmission_zone`",
+                      "name": "transmission_zone"
+                    },
+                    {
+                      "expression": "`interval_date`",
+                      "name": "interval_date"
+                    },
+                    {
+                      "expression": "AVG(`renewable_share_pct`)",
+                      "name": "avg(renewable_share_pct)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "color": {
+                  "fieldName": "transmission_zone",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "x": {
+                  "fieldName": "interval_date",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "fieldName": "avg(renewable_share_pct)",
+                  "scale": {
+                    "type": "quantitative"
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Renewable share by zone"
+              },
+              "version": 3,
+              "widgetType": "line"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 6,
+            "width": 6,
+            "x": 0,
+            "y": 9
+          },
+          "widget": {
+            "name": "charging_vs_green",
+            "queries": [
+              {
+                "name": "combo_primary_1",
+                "query": {
+                  "datasetName": "514d8fba",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`hour_utc`",
+                      "name": "hour_utc"
+                    },
+                    {
+                      "expression": "SUM(`ev_load_mwh`)",
+                      "name": "sum(ev_load_mwh)"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "combo_secondary_1",
+                "query": {
+                  "datasetName": "514d8fba",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`hour_utc`",
+                      "name": "hour_utc"
+                    },
+                    {
+                      "expression": "AVG(`renewable_share_pct`)",
+                      "name": "avg(renewable_share_pct)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "encodings": {
+                "x": {
+                  "fieldName": "hour_utc",
+                  "scale": {
+                    "type": "categorical"
+                  }
+                },
+                "y": {
+                  "primary": {
+                    "layers": [
+                      {
+                        "encodings": {
+                          "value": {
+                            "fieldName": "sum(ev_load_mwh)"
+                          }
+                        },
+                        "queryName": "combo_primary_1",
+                        "visual": "bar"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  },
+                  "secondary": {
+                    "layers": [
+                      {
+                        "encodings": {
+                          "value": {
+                            "fieldName": "avg(renewable_share_pct)"
+                          }
+                        },
+                        "queryName": "combo_secondary_1",
+                        "visual": "line"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "When EVs charge vs. how green the grid is"
+              },
+              "version": 2,
+              "widgetType": "combo"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 6,
+            "width": 6,
+            "x": 6,
+            "y": 9
+          },
+          "widget": {
+            "name": "price_vs_charging",
+            "queries": [
+              {
+                "name": "combo_primary_1",
+                "query": {
+                  "datasetName": "dd8a89ae",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`interval_start_utc`",
+                      "name": "interval_start_utc"
+                    },
+                    {
+                      "expression": "SUM(`ev_load_mwh`)",
+                      "name": "sum(ev_load_mwh)"
+                    }
+                  ]
+                }
+              },
+              {
+                "name": "combo_secondary_1",
+                "query": {
+                  "datasetName": "dd8a89ae",
+                  "disaggregated": false,
+                  "fields": [
+                    {
+                      "expression": "`interval_start_utc`",
+                      "name": "interval_start_utc"
+                    },
+                    {
+                      "expression": "AVG(`day_ahead_price_eur_mwh`)",
+                      "name": "avg(day_ahead_price_eur_mwh)"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "encodings": {
+                "x": {
+                  "fieldName": "interval_start_utc",
+                  "scale": {
+                    "type": "temporal"
+                  }
+                },
+                "y": {
+                  "primary": {
+                    "layers": [
+                      {
+                        "encodings": {
+                          "value": {
+                            "fieldName": "sum(ev_load_mwh)"
+                          }
+                        },
+                        "queryName": "combo_primary_1",
+                        "visual": "bar"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  },
+                  "secondary": {
+                    "layers": [
+                      {
+                        "encodings": {
+                          "value": {
+                            "fieldName": "avg(day_ahead_price_eur_mwh)"
+                          }
+                        },
+                        "queryName": "combo_secondary_1",
+                        "visual": "line"
+                      }
+                    ],
+                    "scale": {
+                      "type": "quantitative"
+                    }
+                  }
+                }
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Price vs. charging"
+              },
+              "version": 2,
+              "widgetType": "combo"
+            }
+          }
+        },
+        {
+          "position": {
+            "height": 5,
+            "width": 12,
+            "x": 0,
+            "y": 15
+          },
+          "widget": {
+            "name": "zone_scorecard",
+            "queries": [
+              {
+                "name": "main_query",
+                "query": {
+                  "datasetName": "dd0b142d",
+                  "disaggregated": true,
+                  "fields": [
+                    {
+                      "expression": "`transmission_zone`",
+                      "name": "transmission_zone"
+                    },
+                    {
+                      "expression": "`operator_company`",
+                      "name": "operator_company"
+                    },
+                    {
+                      "expression": "`sessions`",
+                      "name": "sessions"
+                    },
+                    {
+                      "expression": "`ev_energy_mwh`",
+                      "name": "ev_energy_mwh"
+                    },
+                    {
+                      "expression": "`avg_renewable_share_pct`",
+                      "name": "avg_renewable_share_pct"
+                    },
+                    {
+                      "expression": "`ev_renewable_share_pct`",
+                      "name": "ev_renewable_share_pct"
+                    },
+                    {
+                      "expression": "`ev_co2_tonnes`",
+                      "name": "ev_co2_tonnes"
+                    }
+                  ]
+                }
+              }
+            ],
+            "spec": {
+              "data": {
+                "queryName": "main_query"
+              },
+              "encodings": {
+                "columns": [
+                  {
+                    "fieldName": "transmission_zone"
+                  },
+                  {
+                    "fieldName": "operator_company"
+                  },
+                  {
+                    "fieldName": "sessions"
+                  },
+                  {
+                    "fieldName": "ev_energy_mwh"
+                  },
+                  {
+                    "fieldName": "avg_renewable_share_pct"
+                  },
+                  {
+                    "fieldName": "ev_renewable_share_pct"
+                  },
+                  {
+                    "fieldName": "ev_co2_tonnes"
+                  }
+                ]
+              },
+              "frame": {
+                "showTitle": true,
+                "title": "Zone scorecard"
+              },
+              "version": 2,
+              "widgetType": "table"
+            }
+          }
+        }
+      ],
+      "layoutVersion": "GRID_V1",
+      "name": "0afe87d8",
+      "pageType": "PAGE_TYPE_CANVAS"
+    }
+  ],
+  "uiSettings": {
+    "applyModeEnabled": false,
+    "theme": {
+      "widgetHeaderAlignment": "ALIGNMENT_UNSPECIFIED"
+    }
+  }
+}

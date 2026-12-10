@@ -1,0 +1,6 @@
+resources:
+  dashboards:
+    energiewende_pulse:
+      display_name: "Energiewende Pulse"
+      warehouse_id: 07705597082a9ba7
+      file_path: ../src/energiewende_pulse.lvdash.json
