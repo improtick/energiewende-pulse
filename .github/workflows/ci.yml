@@ -1,37 +1,89 @@
-name: ci
+# Runs on every pull request (and on main after a merge).
+# Cheap checks run always; the dbt and bundle checks talk to Databricks and run on pull requests only.
+name: CI
 
 on:
+  pull_request:
   push:
     branches: [main]
-  pull_request:
 
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: read
+
 jobs:
   lint:
+    name: ruff
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --frozen
       - run: uv run ruff check .
       - run: uv run ruff format --check .
 
   test:
+    name: pytest (incl. PySpark)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v6
-      # Java is only for the PySpark unit tests (Segment 9). It runs here on GitHub, not on your Mac.
-      - uses: actions/setup-java@v5
+      - uses: actions/checkout@v7
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
-      - uses: astral-sh/setup-uv@v7
-        with:
-          enable-cache: true
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv sync --frozen
       - run: uv run pytest -q
+
+  terraform:
+    name: terraform fmt + validate (${{ matrix.stack }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false  # always check both stacks, even if one fails
+      matrix:
+        stack: [azure, databricks]
+    defaults:
+      run:
+        working-directory: terraform/${{ matrix.stack }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: hashicorp/setup-terraform@v4
+      - run: terraform fmt -check -recursive
+      - run: terraform init -backend=false -input=false
+      - run: terraform validate
+
+  dbt:
+    name: sqlfluff + dbt build (gold_ci)
+    if: github.event_name == 'pull_request'
+    needs: lint
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_HTTP_PATH: ${{ vars.DATABRICKS_HTTP_PATH }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      DBT_TARGET: ci  # builds into energiewende_dev.gold_ci, never touches gold
+    defaults:
+      run:
+        working-directory: dbt_project
+    steps:
+      - uses: actions/checkout@v7
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv sync --frozen
+      - run: uv run dbt deps
+      - run: uv run sqlfluff lint models tests analyses
+      - run: uv run dbt build
+
+  bundle:
+    name: databricks bundle validate
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ vars.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: databricks/setup-cli@v1.30.0
+      - run: databricks bundle validate -t dev

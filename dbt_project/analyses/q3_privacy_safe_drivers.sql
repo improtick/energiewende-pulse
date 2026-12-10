@@ -20,6 +20,6 @@ select
     count(*) as drivers,
     round(avg(kwh), 1) as avg_kwh_per_driver
 from per_driver
-group by 1, 2
+group by transmission_zone, driver_segment
 having count(*) >= 10
 order by transmission_zone, driver_segment
